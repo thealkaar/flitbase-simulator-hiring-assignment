@@ -49,8 +49,8 @@ export class VideoController {
   }
 
   private ffmpegCommand(deviceId: string, mode: VideoMode): string {
-    const input = `ffmpeg -re -stream_loop -1 -i ${this.sampleFile(deviceId)} -an`;
-    const out = '-f rtsp rtsp://localhost:$RTSP_PORT/$MTX_PATH';
+    const input = `ffmpeg -re -stream_loop -1 -i "${this.sampleFile(deviceId)}" -an`;
+    const out = '-rtsp_transport tcp -f rtsp rtsp://localhost:$RTSP_PORT/$MTX_PATH';
     switch (mode) {
       case 'stutter':
         return `${input} -vf fps=3 -c:v libx264 -preset ultrafast -tune zerolatency -g 6 -pix_fmt yuv420p ${out}`;

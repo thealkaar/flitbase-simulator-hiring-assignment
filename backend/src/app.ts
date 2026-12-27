@@ -10,6 +10,9 @@ import { SimClient } from './control/sim-client.js';
 import { VideoController } from './control/video.js';
 import { RetainedStore } from './socket/retained.js';
 import { attachSocket } from './socket/server.js';
+import { IncidentStore } from './incidents.js';
+import { attachIncidentSocket } from './incident-socket.js';
+import { incidentRouter } from './incident-router.js';
 
 export interface AppOptions {
   simSharedSecret: string;
@@ -20,6 +23,8 @@ export interface AppOptions {
   videoRtspInternal: string;
   videoWhepPublicUrl: string;
   videoSampleFiles: string[];
+  /** Where incidents are persisted. Omit (or empty) to keep them in memory only. */
+  incidentDataFile?: string;
 }
 
 const publicDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
@@ -28,6 +33,7 @@ export function createApp(opts: AppOptions) {
   const app = express();
   const httpServer = createServer(app);
   const retained = new RetainedStore();
+  const incidents = new IncidentStore(opts.incidentDataFile || undefined);
   const sim = new SimClient(opts.simUrl);
   const startedAt = Date.now();
   let simConnected = false;
@@ -66,8 +72,13 @@ export function createApp(opts: AppOptions) {
     droneIds: async () => (await sim.devices()).filter((d) => d.type === 'drone').map((d) => d.id),
   });
 
+  const coordinator = attachIncidentSocket(hub.io, {
+    store: incidents,
+    refused: () => Boolean(faults?.socketRefused()),
+  });
+
   app.use(cors({ origin: opts.corsOrigin.includes('*') ? '*' : opts.corsOrigin }));
-  app.use(express.json());
+  app.use(express.json({ limit: '3mb' }));
   app.use((req, _res, next) => {
     if (req.method !== 'GET') console.log(`[backend] ${req.method} ${req.path} from ${req.ip} ua=${(req.get('user-agent') ?? '').slice(0, 40)} ref=${req.get('referer') ?? '-'}`);
     next();
@@ -91,11 +102,21 @@ export function createApp(opts: AppOptions) {
     }
   });
 
-  app.use('/api/control', controlRouter(sim, video, faults));
+  app.use(
+    '/api/control',
+    controlRouter(sim, video, faults, {
+      onEvent: (kind, payload) => {
+        const touched = incidents.recordSystemEvent(kind, payload);
+        for (const id of touched) coordinator.publishState(id);
+      },
+    }),
+  );
+
+  app.use(incidentRouter(incidents, coordinator));
 
   app.get('/dashboard', (_req, res) => res.sendFile(join(publicDir, 'dashboard.html')));
   app.use('/dashboard', express.static(publicDir));
   app.get('/', (_req, res) => res.redirect('/dashboard'));
 
-  return { app, httpServer, io: hub.io, publish: hub.publish, sim, video, retained, faults };
+  return { app, httpServer, io: hub.io, publish: hub.publish, sim, video, retained, faults, incidents };
 }

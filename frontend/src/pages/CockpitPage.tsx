@@ -6,17 +6,20 @@ import { config } from '../config';
 import { useDeviceSubscriptions } from '../hooks/useDeviceSubscriptions';
 import { socketClient } from '../socket/socket-client';
 import { useTelemetryStore } from '../store/telemetry.store';
+import { useIncidentStore } from '../store/incident.store';
 import { AlertToasts } from '../components/AlertToasts';
 import { DeviceList } from '../components/DeviceList';
 import { SocketBadge } from '../components/SocketBadge';
 import { TelemetryPanel } from '../components/TelemetryPanel';
 import { VideoTile } from '../components/VideoTile';
+import { IncidentPanel } from '../components/IncidentPanel';
 
 const CesiumMap = lazy(() => import('../components/CesiumMap').then((m) => ({ default: m.CesiumMap })));
 
 export function CockpitPage() {
   const devices = useTelemetryStore((s) => s.devices);
   const setDevices = useTelemetryStore((s) => s.setDevices);
+  const incident = useIncidentStore((s) => s.state);
 
   useEffect(() => {
     socketClient.connect(config.apiUrl, config.orgId);
@@ -37,9 +40,21 @@ export function CockpitPage() {
   useDeviceSubscriptions(devices, config.orgId);
 
   return (
-    <div className="cockpit">
+    <div className="cockpit" data-testid="cockpit-page">
       <header className="cockpit-top">
-        <div className="brand">FlytBase Cockpit</div>
+        <div className="brand-group">
+          <div className="brand">FlytBase · Live Incident Response</div>
+          {incident && (
+            <div className="top-incident" data-testid="top-incident">
+              <span className="top-incident-name" data-testid="top-incident-name">
+                {incident.name}
+              </span>
+              <span className={`pill pill-${incident.status}`} data-testid="top-incident-status">
+                {incident.status}
+              </span>
+            </div>
+          )}
+        </div>
         <div className="top-right">
           <SocketBadge />
           <a className="dashboard-link" href={`${config.apiUrl}/dashboard`} target="_blank" rel="noreferrer">
@@ -48,6 +63,7 @@ export function CockpitPage() {
         </div>
       </header>
       <aside className="cockpit-left">
+        <IncidentPanel />
         <DeviceList />
         <TelemetryPanel />
       </aside>

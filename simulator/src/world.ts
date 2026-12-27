@@ -1,5 +1,5 @@
-import { DEVICES_TOPIC, topic } from '@cockpit/protocol';
-import type { AddDroneRequest, Command, CommandAck, DeviceInfo, PublishMessage, SimSnapshot } from '@cockpit/protocol';
+﻿import { DEVICES_TOPIC, topic } from '@cockpit/protocol';
+import type { AddDroneRequest, Command, CommandAck, DeviceInfo, DynamicFieldValue, PublishMessage, SimSnapshot } from '@cockpit/protocol';
 import { Dock, type Wind } from './dock.js';
 import { Drone } from './drone.js';
 import { destination } from './geo.js';
@@ -25,6 +25,8 @@ export class World {
   tick = 0;
   simTime = 0;
   wind: Wind = { speed: 3, direction: 2 };
+  /** Extra fields merged into each drone's open-ended payload telemetry. */
+  telemetrySchema: Record<string, DynamicFieldValue> = {};
 
   private readonly rng: Rng;
   private readonly opts: WorldOptions;
@@ -105,6 +107,15 @@ export class World {
     if (Number.isFinite(n) && n > 0) this.speed = n;
   }
 
+  setTelemetrySchema(fields: Record<string, DynamicFieldValue>): void {
+    const clean: Record<string, DynamicFieldValue> = {};
+    for (const [key, value] of Object.entries(fields ?? {})) {
+      if (!key.trim()) continue;
+      if (value === null || ['string', 'number', 'boolean'].includes(typeof value)) clean[key.trim()] = value;
+    }
+    this.telemetrySchema = clean;
+  }
+
   command(cmd: Command): CommandAck {
     const drone = this.drones.get(cmd.deviceId);
     if (!drone) return { ok: false, error: 'unknown device' };
@@ -144,6 +155,8 @@ export class World {
         out.push({ topic: t(drone.id, 'heartbeat'), payload: drone.heartbeat(now) });
         out.push({ topic: t(drone.id, 'battery'), payload: drone.batteryPayload() });
         out.push({ topic: t(drone.id, 'flight_status'), payload: drone.flightStatus() });
+        out.push({ topic: t(drone.id, 'camera'), payload: drone.camera(now) });
+        out.push({ topic: t(drone.id, 'payload'), payload: drone.payload(this.telemetrySchema, now) });
       }
       for (const alert of drone.drainAlerts()) out.push({ topic: t(drone.id, 'alerts'), payload: alert });
     }
@@ -169,3 +182,4 @@ export class World {
     }
   }
 }
+

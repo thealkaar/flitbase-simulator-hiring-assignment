@@ -1,13 +1,15 @@
-import { create } from 'zustand';
+﻿import { create } from 'zustand';
 import type {
   AlertPayload,
   AttitudePayload,
   BatteryPayload,
+  CameraPayload,
   DeviceInfo,
   DockPayload,
   FlightStatusPayload,
   GlobalPositionPayload,
   HeartbeatPayload,
+  PayloadTelemetry,
   TelemetryAttribute,
   VideoPayload,
 } from '@cockpit/protocol';
@@ -20,6 +22,10 @@ export interface DeviceData {
   flight_status?: FlightStatusPayload;
   video?: VideoPayload;
   dock?: DockPayload;
+  camera?: CameraPayload;
+  payload?: PayloadTelemetry;
+  /** Any attribute the protocol does not know about is still kept and rendered generically. */
+  [attribute: string]: unknown;
 }
 
 export interface RigAlert extends AlertPayload {
@@ -34,10 +40,26 @@ const MAX_TRACK = 2000;
 
 let alertSeq = 0;
 
+/** Payload timestamps are in server/simulator time; fall back to receive time when absent. */
+function eventTimeOf(payload: unknown, receivedAt: number): number {
+  if (payload && typeof payload === 'object') {
+    const record = payload as Record<string, unknown>;
+    for (const key of ['timestamp', 'device_heartbeat_timestamp', 'system_time']) {
+      const value = record[key];
+      if (typeof value === 'number' && Number.isFinite(value) && value > 1_000_000_000_000) return value;
+    }
+  }
+  return receivedAt;
+}
+
 export interface TelemetryState {
   devices: DeviceInfo[];
   selectedDeviceId: string | null;
   data: Record<string, DeviceData>;
+  /** Client receive time (ms) per device attribute. */
+  receivedAt: Record<string, Record<string, number>>;
+  /** Source event time (ms) per device attribute: payload timestamp when present, else receive time. */
+  eventTime: Record<string, Record<string, number>>;
   track: Record<string, TrackPoint[]>;
   alerts: RigAlert[];
   /** Bumped by panTo(); the map flies to the device when it sees a new seq. */
@@ -56,6 +78,8 @@ export const useTelemetryStore = create<TelemetryState>((set, get) => ({
   selectedDeviceId: null,
   panRequest: null,
   data: {},
+  receivedAt: {},
+  eventTime: {},
   track: {},
   alerts: [],
 
@@ -82,9 +106,15 @@ export const useTelemetryStore = create<TelemetryState>((set, get) => ({
       get().pushAlert(deviceId, payload as AlertPayload);
       return;
     }
+    const receivedAt = Date.now();
+    const eventTime = eventTimeOf(payload, receivedAt);
     set((s) => {
       const next: DeviceData = { ...(s.data[deviceId] ?? {}), [attribute]: payload };
-      const patch: Partial<TelemetryState> = { data: { ...s.data, [deviceId]: next } };
+      const patch: Partial<TelemetryState> = {
+        data: { ...s.data, [deviceId]: next },
+        receivedAt: { ...s.receivedAt, [deviceId]: { ...(s.receivedAt[deviceId] ?? {}), [attribute]: receivedAt } },
+        eventTime: { ...s.eventTime, [deviceId]: { ...(s.eventTime[deviceId] ?? {}), [attribute]: eventTime } },
+      };
       if (attribute === 'global_position') {
         const p = (payload as GlobalPositionPayload).position;
         const prev = s.track[deviceId] ?? [];
@@ -108,6 +138,7 @@ export const useTelemetryStore = create<TelemetryState>((set, get) => ({
   },
 
   reset() {
-    set({ devices: [], selectedDeviceId: null, data: {}, track: {}, alerts: [], panRequest: null });
+    set({ devices: [], selectedDeviceId: null, data: {}, receivedAt: {}, eventTime: {}, track: {}, alerts: [], panRequest: null });
   },
 }));
+

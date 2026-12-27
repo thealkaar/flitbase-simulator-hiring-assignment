@@ -74,6 +74,16 @@
     </table>
   </section>
 
+  <section data-testid="bug-switches">
+    <h2>QA mutation switches — product bugs</h2>
+    <p style="margin:0 0 8px;color:var(--muted);font-size:12px">Toggle one at a time to check that the browser-driven QA harness catches it. Active switches are highlighted.</p>
+    <div class="row" id="bug-buttons" data-testid="bug-buttons"></div>
+    <div class="row" style="margin-top:8px">
+      <button id="bug-clear" data-testid="bug-clear" class="danger">Clear product bugs</button>
+      <span id="bug-active" class="pill" data-testid="bug-active">none active</span>
+    </div>
+  </section>
+
   <details class="section" data-testid="dash-faults">
     <summary>Faults — break things on purpose (socket and video)</summary>
     <h2>Socket</h2>
@@ -117,7 +127,18 @@
 (() => {
   const api = location.origin;
   const $ = (id) => document.getElementById(id);
-  const state = { orgId: 'flytbase', devices: [], data: {} };
+  const state = { orgId: 'flytbase', devices: [], data: {}, bugs: [], availableBugs: [] };
+  const BUG_LABELS = {
+    'duplicate-join': 'Duplicate joins',
+    'stale-marker': 'Stale marker moves',
+    'video-wrong-stream': 'Wrong video stream',
+    'frozen-video-live': 'Frozen video shows live',
+    'stale-telemetry-live': 'Stale telemetry shows live',
+    'dropped-broadcast': 'Drop others\' broadcasts',
+    'reconnect-duplicate': 'Duplicate on reconnect',
+    'dm-leak': 'Leak direct messages',
+    'audit-misattribution': 'Misattribute audit events',
+  };
 
   const log = (msg) => {
     const el = $('log');
@@ -149,7 +170,7 @@
     render();
   });
   const subscribeDevice = (d) => {
-    const attrs = d.type === 'drone' ? ['flight_status', 'battery', 'global_position', 'video', 'heartbeat'] : ['dock', 'heartbeat'];
+    const attrs = d.type === 'drone' ? ['flight_status', 'battery', 'global_position', 'attitude', 'video', 'camera', 'payload', 'heartbeat'] : ['dock', 'heartbeat'];
     for (const a of attrs) subscribe(`${state.orgId}/${d.id}/telemetry/${a}`);
   };
 
@@ -199,6 +220,41 @@
   $('video-all-start').onclick = () => act('video start all', 'POST', '/api/control/video', { action: 'start' });
   $('video-all-stop').onclick = () => act('video stop all', 'POST', '/api/control/video', { action: 'stop' });
 
+  function renderBugs() {
+    const wrap = $('bug-buttons');
+    wrap.innerHTML = (state.availableBugs.length ? state.availableBugs : Object.keys(BUG_LABELS)).map((name) => {
+      const active = state.bugs.includes(name);
+      return `<button type="button" data-bug="${name}" data-testid="bug-${name}" aria-pressed="${active}" class="${active ? 'primary' : ''}" style="${active ? 'border-color:var(--warn)' : ''}">${active ? 'ON · ' : ''}${BUG_LABELS[name] || name}</button>`;
+    }).join('');
+    $('bug-active').textContent = state.bugs.length ? `active: ${state.bugs.join(', ')}` : 'none active';
+    $('bug-active').className = 'pill ' + (state.bugs.length ? 'warn' : '');
+  }
+  $('bug-buttons').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-bug]');
+    if (b) void toggleBug(b.dataset.bug);
+  });
+  const refreshBugs = async () => {
+    try {
+      const result = await call('GET', '/api/bugs');
+      state.bugs = result.bugs || [];
+      state.availableBugs = result.available || [];
+      renderBugs();
+    } catch (e) { /* header pills already show the backend is down */ }
+  };
+  const toggleBug = async (name) => {
+    const current = await call('GET', '/api/bugs');
+    const enabled = !current.bugs.includes(name);
+    const result = await call('POST', `/api/bugs/${name}`, { enabled });
+    state.bugs = result.bugs || [];
+    state.availableBugs = result.available || state.availableBugs;
+    log(`product bug ${name}: ${enabled ? 'ON' : 'OFF'}; active: ${state.bugs.join(', ') || 'none'}`);
+    renderBugs();
+  };
+  $('bug-clear').onclick = async () => {
+    await act('clear product bugs', 'DELETE', '/api/bugs');
+    await refreshBugs();
+  };
+
   const fault = (label, body) => act(`fault ${label}`, 'POST', '/api/control/fault', body).then(renderFaults);
   const secs = (id) => { const v = parseFloat($(id).value); return Number.isFinite(v) && v > 0 ? v : undefined; };
   const vdev = () => $('f-video-dev').value || undefined;
@@ -229,6 +285,7 @@
   }
 
   const poll = async () => {
+    await refreshBugs();
     try { renderFaults(await call('GET', '/api/control/fault')); } catch (e) { /* backend down; header pills say so */ }
     try {
       const h = await call('GET', '/api/health');
@@ -240,6 +297,7 @@
   };
   poll(); setInterval(poll, 2000);
   render();
+  renderBugs();
 })();
 </script>
 </body>

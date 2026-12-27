@@ -1,4 +1,4 @@
-import { ORG_ID } from '@cockpit/protocol';
+﻿import { ORG_ID } from '@cockpit/protocol';
 
 const env = process.env;
 
@@ -16,4 +16,6 @@ export const config = {
     .map((s) => s.trim())
     .filter(Boolean),
   videoAutostart: (env.VIDEO_AUTOSTART ?? 'true') === 'true',
+  incidentDataFile: env.INCIDENT_DATA_FILE ?? 'data/incidents.json',
 };
+

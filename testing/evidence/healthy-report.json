@@ -1,0 +1,465 @@
+{
+  "startedAt": "2026-12-26T14:57:34.635Z",
+  "webUrl": "http://localhost:5173",
+  "apiUrl": "http://localhost:4000",
+  "checks": [
+    {
+      "name": "Incident start, invite and guest join",
+      "level": "Level 1",
+      "category": "End-to-end workflow",
+      "tags": [
+        "lifecycle",
+        "realtime",
+        "location"
+      ],
+      "status": "passed",
+      "durationMs": 9065,
+      "details": {
+        "incidentId": "inc-146301690e1c",
+        "inviteUrl": "http://localhost:5173/?incident=inc-146301690e1c&code=PCXJGL799M",
+        "participants": [
+          "Commander Maya",
+          "Alex Responder"
+        ],
+        "sharedLocation": {
+          "lat": "18.5621",
+          "lon": "73.6962",
+          "freshness": "live"
+        }
+      },
+      "artifacts": [
+        "testing/artifacts/01-incident-start-invite-and-guest-join-owner-cockpit.png"
+      ]
+    },
+    {
+      "name": "Landing and invite validation errors",
+      "level": "Level 1",
+      "category": "Access and security",
+      "tags": [
+        "validation",
+        "access"
+      ],
+      "status": "passed",
+      "durationMs": 3038,
+      "details": {
+        "landingError": "incident not found",
+        "inviteError": "invalid incident access code",
+        "participants": 1
+      },
+      "artifacts": []
+    },
+    {
+      "name": "Telemetry live freshness and dynamic schema fields",
+      "level": "Level 1",
+      "category": "Telemetry and freshness",
+      "tags": [
+        "telemetry",
+        "freshness"
+      ],
+      "status": "passed",
+      "durationMs": 18397,
+      "details": {
+        "battery": "100 %",
+        "altitude": "0.0 m",
+        "heading": "47 °",
+        "dynamicFields": [
+          "gas_reading",
+          "wind_gust",
+          "sensor_ok"
+        ]
+      },
+      "artifacts": []
+    },
+    {
+      "name": "Duplicate-name join reuses the same participant",
+      "level": "Level 3",
+      "category": "Real-time and multi-user",
+      "tags": [
+        "join",
+        "duplicate-join"
+      ],
+      "status": "passed",
+      "durationMs": 6851,
+      "details": {
+        "participantCount": 2,
+        "alexRows": 1,
+        "participantId": "p-0c76e84d73"
+      },
+      "artifacts": []
+    },
+    {
+      "name": "Shared markers sync, rename and move",
+      "level": "Level 2",
+      "category": "Map and geospatial",
+      "tags": [
+        "markers",
+        "map",
+        "realtime"
+      ],
+      "status": "passed",
+      "durationMs": 18727,
+      "details": {
+        "markerId": "m-48ca43853d",
+        "initial": {
+          "lat": 18.5615,
+          "lon": 73.6945,
+          "revision": 1
+        },
+        "final": {
+          "lat": 18.56495904317517,
+          "lon": 73.6994224117086,
+          "revision": 3,
+          "label": "North tank confirmed"
+        },
+        "pending": {
+          "lat": 18.56496,
+          "lon": 73.69942
+        }
+      },
+      "artifacts": [
+        "testing/artifacts/05-shared-markers-sync-rename-and-move-markers-owner.png"
+      ]
+    },
+    {
+      "name": "Broadcast message with marker context, attachment and delivery acks",
+      "level": "Level 2",
+      "category": "Real-time and multi-user",
+      "tags": [
+        "messages",
+        "attachments",
+        "acks",
+        "realtime"
+      ],
+      "status": "passed",
+      "durationMs": 19814,
+      "details": {
+        "messageId": "msg-cfcd953769c2",
+        "markerId": "m-357a6e27df",
+        "attachmentWidth": 8,
+        "delivery": {
+          "deliveredCount": 2,
+          "expectedCount": 2,
+          "deliveredTo": "p-61281f9664,p-3128604b00",
+          "text": "Delivered to 2/2: Blair Observer, Commander Maya"
+        },
+        "recipientIds": [
+          "p-3128604b00",
+          "p-61281f9664"
+        ]
+      },
+      "artifacts": [
+        "testing/artifacts/06-broadcast-message-with-marker-context-attachment-and-delivery-acks-message-broadcast-owner.png"
+      ]
+    },
+    {
+      "name": "Direct messages stay private",
+      "level": "Level 3",
+      "category": "Access and security",
+      "tags": [
+        "messages",
+        "dm",
+        "privacy",
+        "dm-leak"
+      ],
+      "status": "passed",
+      "durationMs": 12528,
+      "details": {
+        "dmText": "Private medic note 7741",
+        "ownerId": "p-c83260c3a0",
+        "observerId": "p-c4c1f6cbf7",
+        "delivery": {
+          "deliveredCount": 1,
+          "expectedCount": 1,
+          "deliveredTo": "p-c83260c3a0",
+          "text": "Delivered to 1/1: Commander Maya"
+        },
+        "guestAuthorId": "p-876b26de2d"
+      },
+      "artifacts": []
+    },
+    {
+      "name": "Urgent request handling lifecycle",
+      "level": "Level 2",
+      "category": "Real-time and multi-user",
+      "tags": [
+        "requests",
+        "urgent",
+        "realtime"
+      ],
+      "status": "passed",
+      "durationMs": 54911,
+      "details": {
+        "requestId": "msg-dbc49ef5f0cc",
+        "markerId": "m-5a3ffe262d",
+        "handledBy": "by Alex Responder",
+        "bannerText": "URGENT Commander Maya: Need medic at LZ AlphaLocateAcknowledge"
+      },
+      "artifacts": []
+    },
+    {
+      "name": "Three participants update in real time",
+      "level": "Level 3",
+      "category": "Real-time and multi-user",
+      "tags": [
+        "concurrency",
+        "realtime"
+      ],
+      "status": "passed",
+      "durationMs": 13182,
+      "details": {
+        "messages": [
+          "Concurrent 1798297212493 owner",
+          "Concurrent 1798297212493 guest A",
+          "Concurrent 1798297212493 guest B"
+        ],
+        "latencyMs": {
+          "guestA": 2079,
+          "owner": 2479,
+          "guestB": 2586
+        },
+        "maxLatencyMs": 2586
+      },
+      "artifacts": []
+    },
+    {
+      "name": "Socket reconnect and outage recovery are idempotent",
+      "level": "Level 2",
+      "category": "Fault injection and recovery",
+      "tags": [
+        "faults",
+        "reconnect",
+        "idempotency",
+        "reconnect-duplicate"
+      ],
+      "status": "passed",
+      "durationMs": 34808,
+      "details": {
+        "probeText": "Reconnect probe 1798297220831",
+        "copiesAfterKick": {
+          "guest": 1,
+          "owner": 1
+        },
+        "afterRefuse": "After outage 1798297250100"
+      },
+      "artifacts": []
+    },
+    {
+      "name": "Telemetry ages to stale during outage",
+      "level": "Level 2",
+      "category": "Fault injection and freshness",
+      "tags": [
+        "faults",
+        "freshness",
+        "telemetry",
+        "stale-telemetry-live"
+      ],
+      "status": "passed",
+      "durationMs": 10430,
+      "details": {
+        "staleAtMs": 7863,
+        "sawDelayed": true,
+        "rowFreshness": "stale"
+      },
+      "artifacts": []
+    },
+    {
+      "name": "Timeline attribution and chronology",
+      "level": "Level 2",
+      "category": "Audit and history",
+      "tags": [
+        "audit",
+        "timeline",
+        "history",
+        "audit-misattribution"
+      ],
+      "status": "passed",
+      "durationMs": 22282,
+      "details": {
+        "messageId": "msg-ee66eb91ad65",
+        "guestParticipantId": "p-76d4844b46",
+        "ownerParticipantId": "p-dcd29fa816",
+        "eventCount": 4,
+        "attributedActor": "Alex Responder"
+      },
+      "artifacts": [
+        "testing/artifacts/12-timeline-attribution-and-chronology-timeline-guest.png"
+      ]
+    },
+    {
+      "name": "Closed incident is read-only and preserved",
+      "level": "Level 1",
+      "category": "End-to-end workflow",
+      "tags": [
+        "lifecycle",
+        "closed",
+        "history",
+        "access"
+      ],
+      "status": "passed",
+      "durationMs": 15457,
+      "details": {
+        "incidentId": "inc-dadd83d13452",
+        "historyEvents": 5,
+        "lateJoinError": "incident is closed; the record is read-only",
+        "postCloseStatus": 409
+      },
+      "artifacts": [
+        "testing/artifacts/13-closed-incident-is-read-only-and-preserved-closed-incident-guest.png"
+      ]
+    },
+    {
+      "name": "Participant permissions and token isolation",
+      "level": "Level 2",
+      "category": "Access and security",
+      "tags": [
+        "security",
+        "permissions",
+        "access"
+      ],
+      "status": "passed",
+      "durationMs": 3920,
+      "details": {
+        "anonymousStatus": 401,
+        "guestStateStatus": 200,
+        "endAttemptStatus": 403
+      },
+      "artifacts": []
+    },
+    {
+      "name": "Video plays live and follows the selected drone",
+      "level": "Level 2",
+      "category": "Video streaming",
+      "tags": [
+        "video",
+        "whep",
+        "video-wrong-stream"
+      ],
+      "status": "passed",
+      "durationMs": 14116,
+      "details": {
+        "first": {
+          "tileId": "drone-1",
+          "targetUrl": "http://localhost:8889/drone-1/whep",
+          "currentTime": 0.23,
+          "width": 1280
+        },
+        "second": {
+          "tileId": "drone-2",
+          "playingUrl": "http://localhost:8889/drone-2/whep",
+          "currentTime": 0.51,
+          "width": 1280
+        }
+      },
+      "artifacts": [
+        "testing/artifacts/15-video-plays-live-and-follows-the-selected-drone-video-live-drone-1.png",
+        "testing/artifacts/15-video-plays-live-and-follows-the-selected-drone-video-live-drone-2.png"
+      ]
+    },
+    {
+      "name": "Frozen video stops looking live",
+      "level": "Level 2",
+      "category": "Video streaming",
+      "tags": [
+        "video",
+        "faults",
+        "freshness",
+        "frozen-video-live"
+      ],
+      "status": "passed",
+      "durationMs": 19062,
+      "details": {
+        "frozen": {
+          "freshness": "disconnected",
+          "tileFreshness": "disconnected",
+          "frameAgeMs": 296,
+          "state": "reconnecting"
+        },
+        "recovered": {
+          "currentTimeBefore": 0,
+          "currentTimeAfter": 1.33,
+          "freshness": "live"
+        }
+      },
+      "artifacts": [
+        "testing/artifacts/16-frozen-video-stops-looking-live-video-frozen-stale.png"
+      ]
+    },
+    {
+      "name": "Mobile layout and accessibility basics",
+      "level": "Level 2",
+      "category": "Responsive and accessibility",
+      "tags": [
+        "mobile",
+        "responsive",
+        "accessibility",
+        "visual"
+      ],
+      "status": "passed",
+      "durationMs": 7244,
+      "details": {
+        "incidentId": "inc-3bd418ef0f5f",
+        "landingControls": 12,
+        "cockpitControls": 31,
+        "overflow": {
+          "landing": 0,
+          "cockpit": 0
+        },
+        "geometry": {
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "title": {
+            "left": 19,
+            "right": 261.125,
+            "top": 454.640625,
+            "bottom": 474.640625,
+            "width": 242.125,
+            "height": 20
+          },
+          "map": {
+            "left": 0,
+            "right": 390,
+            "top": 80.171875,
+            "bottom": 434.640625,
+            "width": 390,
+            "height": 354.46875
+          },
+          "composer": {
+            "left": 29,
+            "right": 361,
+            "top": 1890.25,
+            "bottom": 1974.25,
+            "width": 332,
+            "height": 84
+          },
+          "tabs": {
+            "left": 22,
+            "right": 193,
+            "top": 595.8125,
+            "bottom": 639.8125,
+            "width": 171,
+            "height": 44
+          }
+        }
+      },
+      "artifacts": [
+        "testing/artifacts/17-mobile-layout-and-accessibility-basics-mobile-landing.png",
+        "testing/artifacts/17-mobile-layout-and-accessibility-basics-mobile-cockpit.png"
+      ]
+    }
+  ],
+  "healthy": true,
+  "health": {
+    "status": "ok",
+    "simulator": "connected",
+    "video": "up",
+    "uptime": 14240
+  },
+  "finishedAt": "2026-12-26T15:02:25.436Z",
+  "summary": {
+    "total": 17,
+    "passed": 17,
+    "failed": 0
+  }
+}

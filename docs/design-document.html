@@ -1,0 +1,763 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Live Incident Response — Design &amp; Testing Notes</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #ffffff; }
+  body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    color: #24313b;
+    font-size: 8.9pt;
+    line-height: 1.42;
+    -webkit-font-smoothing: antialiased;
+  }
+  code, .mono {
+    font-family: Consolas, "Cascadia Mono", monospace;
+    font-size: 0.92em;
+    color: #0f5f5a;
+  }
+  p { margin: 0; }
+  .page {
+    width: 210mm;
+    height: 296.5mm;
+    margin: 0;
+    padding: 12mm 14mm 9mm;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    page-break-after: always;
+    break-after: page;
+    background: #ffffff;
+  }
+  .page:last-child { page-break-after: auto; break-after: auto; }
+
+  /* ---------- cover ---------- */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    border-radius: 13px;
+    padding: 17px 21px 16px;
+    color: #ffffff;
+    background:
+      radial-gradient(circle at 92% 8%, rgba(118, 214, 196, 0.28) 0, rgba(118, 214, 196, 0) 36%),
+      linear-gradient(128deg, #0d2933 0%, #12414b 58%, #0e5a54 100%);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -45px;
+    bottom: -88px;
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    border: 1px solid rgba(190, 236, 226, 0.22);
+    box-shadow: 0 0 0 24px rgba(190, 236, 226, 0.045), 0 0 0 52px rgba(190, 236, 226, 0.03);
+  }
+  .hero-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    position: relative;
+    z-index: 1;
+  }
+  .eyebrow {
+    font-size: 7.1pt;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #9ed9cf;
+    margin-bottom: 7px;
+  }
+  h1 {
+    margin: 0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 400;
+    font-size: 31pt;
+    line-height: 0.98;
+    letter-spacing: -0.02em;
+    color: #ffffff;
+  }
+  .hero-sub {
+    margin-top: 8px;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 11.2pt;
+    font-style: italic;
+    color: #d8efea;
+  }
+  .byline {
+    text-align: right;
+    padding-top: 2px;
+    white-space: nowrap;
+  }
+  .byline strong {
+    display: block;
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 400;
+    font-size: 13pt;
+    color: #ffffff;
+  }
+  .byline span {
+    display: block;
+    margin-top: 3px;
+    font-size: 7.4pt;
+    letter-spacing: 0.3px;
+    color: #b9dfd7;
+  }
+  .hero-lead {
+    position: relative;
+    z-index: 1;
+    margin-top: 13px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(201, 238, 230, 0.22);
+    max-width: 148mm;
+    color: #e2f3ef;
+    font-size: 8.8pt;
+    line-height: 1.45;
+  }
+  .hero-stack {
+    position: relative;
+    z-index: 1;
+    margin-top: 10px;
+    font-size: 7.2pt;
+    color: #98cbc1;
+    letter-spacing: 0.2px;
+  }
+  .hero-stack b { color: #d7efea; font-weight: 600; }
+
+  /* ---------- metrics ---------- */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    margin-top: 10px;
+    border: 1px solid #d8e5e2;
+    border-radius: 10px;
+    background: #f6faf9;
+    overflow: hidden;
+  }
+  .metric {
+    padding: 8px 11px 7px;
+    border-right: 1px solid #dce8e5;
+  }
+  .metric:last-child { border-right: 0; }
+  .metric b {
+    display: block;
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 400;
+    font-size: 14.5pt;
+    line-height: 1.05;
+    color: #0f5f5a;
+  }
+  .metric span {
+    display: block;
+    margin-top: 2px;
+    font-size: 7pt;
+    letter-spacing: 0.15px;
+    color: #607179;
+  }
+
+  /* ---------- sections ---------- */
+  .page > section { margin-top: 12px; }
+  .page.two { padding-top: 10mm; }
+  .page.two > section { margin-top: 9px; }
+  .page.two .section-head { margin-bottom: 4px; }
+  .page.two .page-head { margin-bottom: 7px; padding-bottom: 6px; }
+  .page.two .page-head h2 { font-size: 18pt; }
+  .page.two .testing-top p { font-size: 8.45pt; line-height: 1.41; }
+  .page.two thead th { padding: 3.4px 7px; }
+  .page.two tbody td { padding: 3.2px 7px; }
+  .page.two .bug-table td { padding-top: 2.5px; padding-bottom: 2.5px; }
+  .page.two .callout { margin-top: 5px; padding: 7px 9px; font-size: 7.65pt; line-height: 1.36; }
+  .page.two .bottom-grid { margin-top: 8px; }
+  .page.two .tools-line { margin-top: 6px; padding-top: 5px; }
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 5px;
+  }
+  .num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 17px;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    background: #e2f1ee;
+    color: #0f6b64;
+    font-size: 7pt;
+    font-weight: 700;
+    transform: translateY(1px);
+  }
+  h2 {
+    margin: 0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 400;
+    font-size: 12.4pt;
+    letter-spacing: -0.01em;
+    color: #112d34;
+  }
+  .section-kicker {
+    margin-left: auto;
+    font-size: 7pt;
+    color: #7a8a91;
+    letter-spacing: 0.2px;
+  }
+  .lead { color: #374651; }
+  .muted { color: #6a7a82; }
+  .small { font-size: 7.8pt; line-height: 1.4; }
+  .tight { margin-top: 4px; }
+
+  /* ---------- build slices ---------- */
+  .slice-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 7px;
+  }
+  .slice {
+    border: 1px solid #dde8e6;
+    border-radius: 8px;
+    padding: 7px 9px 7px;
+    background: #fbfdfd;
+  }
+  .slice .step {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-bottom: 2px;
+    font-size: 8.2pt;
+    font-weight: 700;
+    color: #15343b;
+  }
+  .slice .step i {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #0f6b64;
+    color: #ffffff;
+    font-style: normal;
+    font-size: 6.4pt;
+    font-weight: 700;
+    flex: 0 0 14px;
+  }
+  .slice p { font-size: 7.5pt; line-height: 1.36; color: #586972; }
+
+  /* ---------- architecture ---------- */
+  .flow {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    margin-top: 2px;
+  }
+  .flow-step {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 7px 9px 7px;
+    border: 1px solid #d8e6e3;
+    border-radius: 8px;
+    background: #f7fbfa;
+  }
+  .flow-step .fnum {
+    font-size: 6.5pt;
+    font-weight: 700;
+    letter-spacing: 0.9px;
+    color: #0f766e;
+    text-transform: uppercase;
+  }
+  .flow-step strong {
+    display: block;
+    margin-top: 1px;
+    font-size: 8.1pt;
+    color: #15343b;
+    line-height: 1.25;
+  }
+  .flow-step span {
+    display: block;
+    margin-top: 2px;
+    font-size: 7.2pt;
+    line-height: 1.32;
+    color: #5e7078;
+  }
+  .arrow {
+    flex: 0 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #5eaaa2;
+    font-size: 11pt;
+    font-weight: 600;
+  }
+  .info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px;
+    margin-top: 7px;
+  }
+  .info {
+    border-left: 2.5px solid #90c9c1;
+    padding: 1px 0 1px 8px;
+  }
+  .info h3 {
+    margin: 0 0 2px;
+    font-size: 8.2pt;
+    color: #15343b;
+    letter-spacing: 0.05px;
+  }
+  .info p { font-size: 7.65pt; line-height: 1.38; color: #566871; }
+
+  /* ---------- tables ---------- */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 3px;
+    font-size: 7.7pt;
+    line-height: 1.33;
+  }
+  thead th {
+    text-align: left;
+    padding: 4px 7px;
+    background: #eef6f4;
+    color: #1c4b4c;
+    font-size: 6.9pt;
+    font-weight: 700;
+    letter-spacing: 0.45px;
+    text-transform: uppercase;
+    border-top: 1px solid #d5e4e1;
+    border-bottom: 1px solid #d5e4e1;
+  }
+  thead th:first-child { border-radius: 5px 0 0 0; }
+  thead th:last-child { border-radius: 0 5px 0 0; }
+  tbody td {
+    padding: 4px 7px;
+    vertical-align: top;
+    border-bottom: 1px solid #e3ecea;
+    color: #34454f;
+  }
+  tbody tr:last-child td { border-bottom: 1px solid #d5e4e1; }
+  tbody tr:nth-child(even) td { background: #fafcfc; }
+  td.area { font-weight: 700; color: #17373e; white-space: nowrap; }
+  td.k { white-space: nowrap; color: #25434a; }
+  .swatch {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #cbd9d7;
+    margin-right: 4px;
+    vertical-align: 1px;
+  }
+
+  /* ---------- page 2 ---------- */
+  .page-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #0f5f5a;
+    margin-bottom: 10px;
+  }
+  .page-head .eyebrow {
+    color: #0f766e;
+    margin-bottom: 4px;
+    font-size: 6.8pt;
+  }
+  .page-head h2 {
+    font-size: 20pt;
+    line-height: 1.05;
+    color: #102c33;
+  }
+  .page-head .right {
+    text-align: right;
+    font-size: 7.3pt;
+    line-height: 1.4;
+    color: #6d7e85;
+    padding-bottom: 2px;
+  }
+  .page-head .right b { color: #1e454a; font-weight: 600; }
+
+  .testing-top {
+    display: grid;
+    grid-template-columns: 1.62fr 1fr;
+    gap: 11px;
+    align-items: stretch;
+  }
+  .testing-top p { font-size: 8.7pt; line-height: 1.46; }
+  .note-box {
+    border: 1px solid #d6e5e2;
+    border-radius: 8px;
+    padding: 8px 10px;
+    background: #f6faf9;
+    font-size: 7.55pt;
+    line-height: 1.4;
+    color: #435761;
+  }
+  .note-box strong { display: block; margin-bottom: 2px; color: #124f4c; font-size: 7.8pt; }
+  .callout {
+    display: flex;
+    gap: 9px;
+    align-items: flex-start;
+    border: 1px solid #f0d9b8;
+    border-left: 3px solid #c27a1a;
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-top: 7px;
+    background: #fffaf2;
+    font-size: 7.8pt;
+    line-height: 1.4;
+    color: #57422b;
+  }
+  .callout .tag {
+    flex: 0 0 auto;
+    margin-top: 1px;
+    font-size: 6.6pt;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: #9a5a09;
+  }
+  .callout strong { color: #4a3319; }
+
+  .bug-table td { padding-top: 3.1px; padding-bottom: 3.1px; }
+  .bug-table td:first-child { font-family: Consolas, "Cascadia Mono", monospace; font-size: 7.25pt; color: #0e625d; white-space: nowrap; }
+  .bug-count {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 10px;
+    background: #e4f3ef;
+    color: #0d625d;
+    font-size: 6.8pt;
+    font-weight: 700;
+    letter-spacing: 0.25px;
+  }
+
+  .bottom-grid {
+    display: grid;
+    grid-template-columns: 1.38fr 1fr;
+    gap: 12px;
+    margin-top: 10px;
+  }
+  .limits { font-size: 7.45pt; line-height: 1.36; }
+  .limits .row {
+    display: grid;
+    grid-template-columns: 55px 1fr;
+    gap: 7px;
+    padding: 4px 0;
+    border-bottom: 1px solid #e4ecea;
+  }
+  .limits .row:last-child { border-bottom: 0; padding-bottom: 0; }
+  .limits .row:first-child { padding-top: 0; }
+  .limits b { color: #17373e; font-size: 7.55pt; }
+  .limits span { color: #586a73; }
+  .limits em { font-style: normal; color: #1e5554; }
+  .next-list { margin: 0; padding: 0; list-style: none; font-size: 7.55pt; line-height: 1.38; color: #4d6069; }
+  .next-list li { position: relative; padding-left: 11px; margin-top: 4px; }
+  .next-list li:first-child { margin-top: 0; }
+  .next-list li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 5px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #63afa5;
+  }
+  .tools-line {
+    margin-top: 8px;
+    padding-top: 7px;
+    border-top: 1px solid #e0eae8;
+    font-size: 7.2pt;
+    color: #687a82;
+    line-height: 1.4;
+  }
+  .tools-line b { color: #2e4b53; font-weight: 600; }
+
+  /* ---------- footer ---------- */
+  .page-footer {
+    margin-top: auto;
+    padding-top: 6px;
+    border-top: 1px solid #dfe9e7;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 6.9pt;
+    color: #829197;
+    letter-spacing: 0.15px;
+  }
+  .page-footer .brand { color: #42666c; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- ============================== PAGE 1 ============================== -->
+<section class="page">
+  <header class="hero">
+    <div class="hero-top">
+      <div>
+        <div class="eyebrow">FlytBase hiring assignment</div>
+        <h1>Live Incident Response</h1>
+        <div class="hero-sub">Design and testing notes</div>
+      </div>
+      <div class="byline">
+        <strong>Alok Kumar</strong>
+        <span>Design &amp; testing notes</span>
+        <span>December 2026</span>
+      </div>
+    </div>
+    <p class="hero-lead">
+      One shared view for drone teams during an incident: a live map, team messages, video and telemetry with honest freshness labels, and a history that stays correct after disconnects and after the incident closes.
+    </p>
+    <div class="hero-stack"><b>Stack</b> &nbsp;TypeScript · React 18 · Express · Socket.IO · Cesium · Playwright · MediaMTX</div>
+  </header>
+
+  <div class="metrics">
+    <div class="metric"><b>17 / 17</b><span>real-browser scenarios passed</span></div>
+    <div class="metric"><b>9 / 9</b><span>injected bugs caught by tests</span></div>
+    <div class="metric"><b>36 / 36</b><span>unit tests passed; types clean</span></div>
+    <div class="metric"><b>~5 min</b><span>for one full QA run</span></div>
+  </div>
+
+  <section>
+    <div class="section-head">
+      <span class="num">01</span>
+      <h2>What I built</h2>
+      <span class="section-kicker">A team layer on top of the existing cockpit</span>
+    </div>
+    <p class="lead">
+      An incident owner creates an incident and shares an invite link with a 10-character code. Responders join from their own browser and get the same live picture: participant locations, markers that can be renamed or moved, broadcast and private messages, photo attachments, urgent requests, and a read-only timeline once the incident ends. The original cockpit still shows drone telemetry and video, now with freshness labels that make it clear when data or video has stopped being live.
+    </p>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <span class="num">02</span>
+      <h2>How I built it</h2>
+      <span class="section-kicker">Six small slices, each checked before moving on</span>
+    </div>
+    <p class="lead">
+      I did not hand the whole specification to a coding agent in one prompt. I broke the work into six vertical slices and ran <code>npm run typecheck</code>, <code>npm test</code>, API checks and the browser suite after each one. New behaviour lives in dedicated modules; shared types stay in <code>protocol/src/index.ts</code>, and services never import each other.
+    </p>
+    <div class="slice-grid">
+      <div class="slice">
+        <div class="step"><i>1</i>Domain model</div>
+        <p>Incident state, participants, markers, messages, requests and an ordered audit log in the backend.</p>
+      </div>
+      <div class="slice">
+        <div class="step"><i>2</i>Live sync</div>
+        <p>A dedicated <code>/incident</code> Socket.IO namespace sends each person only their own state.</p>
+      </div>
+      <div class="slice">
+        <div class="step"><i>3</i>REST routes</div>
+        <p>Token-checked commands for start, join, leave, end, location, markers, messages and history.</p>
+      </div>
+      <div class="slice">
+        <div class="step"><i>4</i>Incident UI</div>
+        <p>Routes, the Incident panel, Cesium map layers, composer, timeline and freshness views.</p>
+      </div>
+      <div class="slice">
+        <div class="step"><i>5</i>Test defects</div>
+        <p>Nine switchable bugs, off by default, used to prove that the browser tests can fail.</p>
+      </div>
+      <div class="slice">
+        <div class="step"><i>6</i>Browser QA</div>
+        <p>17 real-Chromium scenarios covering sync, faults, privacy, video, mobile and recovery.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <span class="num">03</span>
+      <h2>How it works</h2>
+      <span class="section-kicker">REST for changes, Socket.IO for live state</span>
+    </div>
+    <div class="flow">
+      <div class="flow-step">
+        <div class="fnum">Step 1 · Client</div>
+        <strong>Sends a change</strong>
+        <span>REST call with the person's bearer token.</span>
+      </div>
+      <div class="arrow">→</div>
+      <div class="flow-step">
+        <div class="fnum">Step 2 · Backend</div>
+        <strong>Checks and records</strong>
+        <span>Verifies token, takes actor from the token and time from the server, writes history.</span>
+      </div>
+      <div class="arrow">→</div>
+      <div class="flow-step">
+        <div class="fnum">Step 3 · Storage</div>
+        <strong>Persists state</strong>
+        <span>Debounced save to <code>backend/data/incidents.json</code>.</span>
+      </div>
+      <div class="arrow">→</div>
+      <div class="flow-step">
+        <div class="fnum">Step 4 · Socket</div>
+        <strong>Sends each view</strong>
+        <span>Each connected participant gets a filtered full snapshot.</span>
+      </div>
+    </div>
+    <div class="info-grid">
+      <div class="info">
+        <h3>One source of truth</h3>
+        <p>All user edits go through REST; presence and delivery acknowledgements use the socket. Sending the full state after each change makes late joins and reconnects simple: a client always receives the latest correct state. It is larger than sending only changes, but easy to shrink later.</p>
+      </div>
+      <div class="info">
+        <h3>Private by default</h3>
+        <p>Joining creates a private token; the server stores only its hash and gets the actor from that token. Only the owner receives the invite code. Direct messages are filtered on the server before the snapshot is built, so an outsider never receives them at all.</p>
+      </div>
+      <div class="info">
+        <h3>Freshness from evidence</h3>
+        <p>Telemetry age uses the time stamp in the update. Video age uses real decoded frames, not just the connection. Both use <b>live ≤ 3.5s</b>, <b>delayed ≤ 8s</b> and <b>stale &gt; 8s</b>; disconnected and unavailable are separate states.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <span class="num">04</span>
+      <h2>Deliberate limits</h2>
+      <span class="section-kicker">What I chose for this assignment, and the path beyond it</span>
+    </div>
+    <table>
+      <thead>
+        <tr><th style="width:17%">Area</th><th style="width:42%">Choice in this build</th><th>Why, and what production needs</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="area">Identity</td><td>Name-only join, 10-character invite code; no accounts.</td><td>Outsiders can join in seconds, as the brief asks. Production would add SSO, invite expiry and rate limits.</td></tr>
+        <tr><td class="area">Storage</td><td>One debounced JSON file in a single backend process.</td><td>No external database and survives restarts. Production needs a database and safe handling of concurrent writers.</td></tr>
+        <tr><td class="area">Sync</td><td>Full per-person snapshot after every change.</td><td>No client drift and simple reconnects. Large incidents would need smaller updates and paged history.</td></tr>
+        <tr><td class="area">Media</td><td>Inline image attachments; looping MediaMTX clips.</td><td>Self-contained local demo. Production needs file storage and authenticated WebRTC relays with TURN.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+</section>
+
+<!-- ============================== PAGE 2 ============================== -->
+<section class="page two">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">Section 05 – 07</div>
+      <h2>Testing and evidence</h2>
+    </div>
+    <div class="right">
+      <b>17 / 17 scenarios passed</b><br>
+      Healthy baseline · 9 / 9 bugs caught
+    </div>
+  </div>
+
+  <section style="margin-top:0">
+    <div class="testing-top">
+      <div>
+        <div class="section-head">
+          <span class="num">05</span>
+          <h2>A test suite that acts like a user</h2>
+        </div>
+        <p class="lead">
+          <code>testing/run.mjs</code> (<code>npm run test:qa</code>) drives the real UI in real Chromium, with real Socket.IO connections, real MediaMTX WebRTC streams and PNG images made in the browser. It uses the control API to reset the simulator and inject environment faults, but it never reads <code>/api/bugs</code>, <code>/api/product-flags</code> or app internals. A scenario can only pass by doing what a person can do.
+        </p>
+        <p class="lead tight">
+          Tests check what the user can see: participant rows, marker coordinates and revisions, image size, delivery counts, the absence of a leaked DM from the DOM, urgent banner and handler attribution, video frames and frame age, and audit order. Inactive browser tabs are marked hidden so Cesium skips drawing background maps; storage-sensitive cases use separate contexts; the simulator is repeatable with <code>SIM_SEED=42</code>.
+        </p>
+      </div>
+      <div class="note-box">
+        <strong>How the evidence was produced</strong>
+        Each bug was switched on alone through <code>POST /api/bugs/:name</code> outside the harness. Its target test then failed and was recorded. Every switch was cleared afterwards. Details are in <code>testing/evidence/</code>.
+        <div style="margin-top:5px;padding-top:5px;border-top:1px solid #dce9e6;color:#64767d">
+          Verified locally in Node mode with MediaMTX; Docker was not available on this machine.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2 style="font-size:10.6pt">Coverage across three levels</h2>
+      <span class="section-kicker">4 + 10 + 3 = 17 scenarios</span>
+    </div>
+    <table>
+      <thead>
+        <tr><th style="width:9%">Level</th><th style="width:31%">Focus</th><th>Scenarios verified</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="area">Level 1</td><td>Core flow, validation, telemetry, lifecycle</td><td>Start, invite and guest join; bad link and wrong code rejection; live telemetry and dynamic fields; closed incident read-only banners, reload restore and invite lockout.</td></tr>
+        <tr><td class="area">Level 2</td><td>Map, messages, faults, video, permissions, mobile</td><td>Marker create/rename/move and coordinate sync; broadcast with marker, PNG and delivery receipts; urgent request lifecycle; socket kick/refuse recovery; telemetry aging to stale; timeline attribution; participant permissions and token isolation; WHEP stream switching; frozen video leaving live; 390px mobile layout and accessibility basics.</td></tr>
+        <tr><td class="area">Level 3</td><td>Multi-user and privacy</td><td>Duplicate-name join reuses one participant; three participants update together in real time; direct messages stay private from the observer.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <span class="num">06</span>
+      <h2>Nine deliberate bugs. All nine caught.</h2>
+      <span class="section-kicker"><span class="bug-count">off by default</span></span>
+    </div>
+    <table class="bug-table">
+      <thead>
+        <tr><th style="width:24%">Bug switch</th><th style="width:35%">Targeted scenario</th><th>What failed</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>duplicate-join</td><td>Duplicate-name join reuses participant</td><td>Two participant rows for the same name.</td></tr>
+        <tr><td>stale-marker</td><td>Shared markers sync, rename and move</td><td>Moved marker kept its old coordinates.</td></tr>
+        <tr><td>video-wrong-stream</td><td>Video plays live and follows the drone</td><td>Drone 2 selected, but drone 1 kept playing.</td></tr>
+        <tr><td>frozen-video-live</td><td>Frozen video stops looking live</td><td>Tile stayed live while frame age reached 10s.</td></tr>
+        <tr><td>stale-telemetry-live</td><td>Telemetry ages to stale during outage</td><td>Freshness never became stale during a 100% drop.</td></tr>
+        <tr><td>dropped-broadcast</td><td>Broadcast message and delivery receipts</td><td>Teammates never received the updated state.</td></tr>
+        <tr><td>reconnect-duplicate</td><td>Socket reconnect and outage recovery</td><td>Message list showed two copies after recovery.</td></tr>
+        <tr><td>dm-leak</td><td>Direct messages stay private</td><td>Observer received the private DM in the DOM.</td></tr>
+        <tr><td>audit-misattribution</td><td>Timeline attribution and chronology</td><td>Guest event was credited to the owner.</td></tr>
+      </tbody>
+    </table>
+    <div class="callout">
+      <span class="tag">Real bug<br>found</span>
+      <div>
+        During QA, a server kick followed by a refusal window could leave the client offline. The reconnect timer was not cleared after the kick, so the next retry never ran. The reconnect test caught it; I fixed it by clearing and nulling the timer in <code>frontend/src/incident/incident-client.ts</code>. This is why the switchable bugs matter: a passing suite is only useful if it fails when behaviour is wrong.
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <span class="num">07</span>
+      <h2>Fast to run, clear to trust</h2>
+      <span class="section-kicker">Cost, repeatability and what comes next</span>
+    </div>
+    <div class="bottom-grid">
+      <div>
+        <p class="small" style="color:#4d6069;margin-bottom:4px">
+          The full 17-scenario run takes about five minutes and makes no model calls, so it costs nothing to repeat. A single filtered scenario is much faster and is what I used while checking each injected bug. The deterministic simulator and seeded random values keep runs consistent.
+        </p>
+        <ul class="next-list">
+          <li><b>Next:</b> cross-browser and real-device runs in CI, with Docker video.</li>
+          <li>A full keyboard and screen-reader accessibility pass, plus load and soak tests with more participants.</li>
+          <li>Atomic database storage, offline action queuing, real camera WebRTC and TURN paths.</li>
+          <li>Mutation fuzzing and visual regression checks for failures not covered by the nine switches.</li>
+        </ul>
+      </div>
+      <div class="note-box" style="background:#fbfdfd">
+        <strong>Tools used</strong>
+        opencode coding agent · Node 20 · TypeScript · React 18 · Vite · Express · Socket.IO · Cesium · Vitest · Playwright · MediaMTX · ffmpeg
+        <div style="margin-top:5px;padding-top:5px;border-top:1px solid #dce9e6;color:#64767d">
+          <b>Evidence files:</b> <code>testing/evidence/healthy-report.json</code> and <code>bug-verification.json</code>.
+        </div>
+      </div>
+    </div>
+    <div class="tools-line">
+      <b>Reproduce:</b> <code>npm run typecheck</code> &nbsp;·&nbsp; <code>npm test</code> &nbsp;·&nbsp; <code>npm run test:qa</code> &nbsp;&nbsp;|&nbsp;&nbsp; With more time I would also add multi-server support, invite expiry, rate limits and object storage for larger photo sets.
+    </div>
+  </section>
+
+</section>
+
+</body>
+</html>

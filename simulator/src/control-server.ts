@@ -1,5 +1,5 @@
-import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import type { AddDroneRequest, Command, SimControl } from '@cockpit/protocol';
+﻿import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import type { AddDroneRequest, Command, SimControl, TelemetrySchemaRequest } from '@cockpit/protocol';
 import type { World } from './world.js';
 
 function send(res: ServerResponse, status: number, body: unknown): void {
@@ -55,6 +55,14 @@ export function createControlServer(world: World): Server {
           const body = (await readJson(req)) as AddDroneRequest;
           return send(res, 200, world.addDrone(body));
         }
+        case 'POST /telemetry-schema': {
+          const body = (await readJson(req)) as Partial<TelemetrySchemaRequest>;
+          if (!body || typeof body.fields !== 'object' || body.fields === null || Array.isArray(body.fields)) {
+            return send(res, 400, { error: 'fields object is required' });
+          }
+          world.setTelemetrySchema(body.fields);
+          return send(res, 200, { fields: world.telemetrySchema });
+        }
         default: {
           const m = /^DELETE \/drones\/([^/]+)$/.exec(route);
           if (m) {
@@ -69,3 +77,4 @@ export function createControlServer(world: World): Server {
     }
   });
 }
+

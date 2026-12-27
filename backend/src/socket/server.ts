@@ -81,7 +81,10 @@ export function attachSocket(httpServer: HttpServer, deps: SocketDeps): SocketHu
   return {
     io,
     publish,
-    kickClients: () => io.of('/').disconnectSockets(true),
+    kickClients: () => {
+      io.of('/').disconnectSockets(true);
+      io.of('/incident').disconnectSockets(true);
+    },
     kickSimulator: () => sim.disconnectSockets(true),
   };
 }

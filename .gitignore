@@ -3,3 +3,10 @@ dist
 .env
 *.log
 .DS_Store
+
+backend/data/
+testing/artifacts/
+
+# Local MediaMTX self-signed certificates
+video/auto.crt
+video/auto.key

@@ -1,4 +1,4 @@
-import type { AddDroneRequest, Command, CommandAck, DeviceInfo, SimControl, SimSnapshot } from '@cockpit/protocol';
+﻿import type { AddDroneRequest, Command, CommandAck, DeviceInfo, DynamicFieldValue, SimControl, SimSnapshot } from '@cockpit/protocol';
 
 export class SimClient {
   constructor(private baseUrl: string) {}
@@ -34,6 +34,10 @@ export class SimClient {
     return this.call('POST', '/drones', body);
   }
 
+  setTelemetrySchema(fields: Record<string, DynamicFieldValue>): Promise<{ fields: Record<string, DynamicFieldValue> }> {
+    return this.call('POST', '/telemetry-schema', { fields });
+  }
+
   removeDrone(id: string): Promise<{ ok: boolean }> {
     return this.call('DELETE', `/drones/${encodeURIComponent(id)}`);
   }
@@ -47,3 +51,4 @@ export class SimClient {
     }
   }
 }
+

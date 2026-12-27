@@ -1,0 +1,73 @@
+{
+  "method": "Each product bug was enabled alone through POST /api/bugs/:name outside the harness, its targeted browser scenario was run with node testing/run.mjs --filter ..., and all bugs were cleared afterward. The harness itself never reads /api/bugs or /api/product-flags.",
+  "healthyBaseline": {
+    "passed": 17,
+    "total": 17,
+    "report": "testing/evidence/healthy-report.json"
+  },
+  "bugs": [
+    {
+      "bug": "duplicate-join",
+      "scenario": "Duplicate-name join reuses the same participant",
+      "expected": "failed",
+      "observed": "failed",
+      "evidence": "same name joins once in participant list, got 2"
+    },
+    {
+      "bug": "stale-marker",
+      "scenario": "Shared markers sync, rename and move",
+      "expected": "failed",
+      "observed": "failed",
+      "evidence": "moved marker coordinates match placement (18.5615, 73.6945) vs (18.56287, 73.69942)"
+    },
+    {
+      "bug": "video-wrong-stream",
+      "scenario": "Video plays live and follows the selected drone",
+      "expected": "failed",
+      "observed": "failed",
+      "evidence": "Timed out after 32.4s waiting for drone-2 live video follows selection; last=null"
+    },
+    {
+      "bug": "frozen-video-live",
+      "scenario": "Frozen video stops looking live",
+      "expected": "failed",
+      "observed": "failed",
+      "evidence": "Timed out after 15.2s waiting for frozen video freshness leaves live; tile freshness stayed live while frame age reached 10s"
+    },
+    {
+      "bug": "stale-telemetry-live",
+      "scenario": "Telemetry ages to stale during outage",
+      "expected": "failed",
+      "observed": "failed",
+      "evidence": "Timed out after 15.1s waiting for telemetry freshness becomes stale; last=null"
+    },
+    {
+      "bug": "dropped-broadcast",
+      "scenario": "Broadcast message with marker context, attachment and delivery acks",
+      "expected": "failed",
+      "observed": "failed",
+      "evidence": "Timed out after 10.1s waiting for owner sees three participants; last=false"
+    },
+    {
+      "bug": "reconnect-duplicate",
+      "scenario": "Socket reconnect and outage recovery are idempotent",
+      "expected": "failed",
+      "observed": "failed",
+      "evidence": "guest message list has one copy after reconnect, got 2"
+    },
+    {
+      "bug": "dm-leak",
+      "scenario": "Direct messages stay private",
+      "expected": "failed",
+      "observed": "failed",
+      "evidence": "observer receives the DM message"
+    },
+    {
+      "bug": "audit-misattribution",
+      "scenario": "Timeline attribution and chronology",
+      "expected": "failed",
+      "observed": "failed",
+      "evidence": "owner attributes guest message to guest id (p-e86aa0275e vs p-858ada8d4f)"
+    }
+  ]
+}

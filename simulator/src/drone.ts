@@ -1,8 +1,11 @@
-import type {
+﻿import type {
   AlertPayload,
   AttitudePayload,
   BatteryPayload,
+  CameraPayload,
   Command,
+  DynamicFieldValue,
+  PayloadTelemetry,
   CommandAck,
   DroneSnapshot,
   FlightStatus,
@@ -209,6 +212,34 @@ export class Drone {
     return { flight_status: this.status, mode: 'auto', in_air: this.inAir, armed: this.inAir };
   }
 
+  camera(now = Date.now()): CameraPayload {
+    const tilt = this.status === 'in_flight' ? -45 : -60;
+    const dist = this.inAir && this.height > 0 ? this.height / Math.tan((Math.abs(tilt) * Math.PI) / 180) : 0;
+    const target =
+      this.inAir && dist > 0
+        ? (() => {
+            const p = destination({ latitude: this.latitude, longitude: this.longitude }, this.yaw, dist);
+            return { latitude: p.latitude, longitude: p.longitude, distance: Math.round(dist * 10) / 10 };
+          })()
+        : null;
+    return { heading: this.yaw, tilt, fov: 60, target, timestamp: now };
+  }
+
+  /** Open-ended fields: the schema is whatever the simulator is configured to report. */
+  payload(schemaFields: Record<string, DynamicFieldValue>, now = Date.now()): PayloadTelemetry {
+    const seed = Number(this.id.match(/\d+/)?.[0] ?? 1);
+    const t = this.simTime + seed * 7.3;
+    const round = (v: number) => Math.round(v * 100) / 100;
+    const fields: Record<string, DynamicFieldValue> = {
+      smoke_density: round(0.35 + 0.25 * Math.sin(t * 0.11 + seed)),
+      gas_ppm: Math.round(18 + 6 * Math.sin(t * 0.07)),
+      thermal_hotspot_c: round(42 + (this.height / 30) * 28 + 4 * Math.sin(t * 0.13 + seed)),
+    };
+    for (const [key, value] of Object.entries(schemaFields)) {
+      fields[key] = value;
+    }
+    return { fields, timestamp: now };
+  }
   drainAlerts(): AlertPayload[] {
     const out = this.pendingAlerts;
     this.pendingAlerts = [];
@@ -254,3 +285,4 @@ export class Drone {
     this.pendingAlerts.push({ level, code, message, timestamp: Date.now() });
   }
 }
+

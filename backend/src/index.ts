@@ -1,7 +1,7 @@
-import { config } from './config.js';
+﻿import { config } from './config.js';
 import { createApp } from './app.js';
 
-const { httpServer, sim, video } = createApp({
+const { httpServer, sim, video, incidents } = createApp({
   simSharedSecret: config.simSharedSecret,
   simUrl: config.simUrl,
   corsOrigin: config.corsOrigin,
@@ -10,7 +10,12 @@ const { httpServer, sim, video } = createApp({
   videoRtspInternal: config.videoRtspInternal,
   videoWhepPublicUrl: config.videoWhepPublicUrl,
   videoSampleFiles: config.videoSampleFiles,
+  incidentDataFile: config.incidentDataFile,
 });
+
+process.on('exit', () => incidents.flush());
+process.on('SIGINT', () => { incidents.flush(); process.exit(0); });
+process.on('SIGTERM', () => { incidents.flush(); process.exit(0); });
 
 httpServer.listen(config.port, () => {
   console.log(`[backend] listening on :${config.port}  (dashboard: http://localhost:${config.port}/dashboard)`);
@@ -34,3 +39,4 @@ if (config.videoAutostart) {
   };
   void autostart();
 }
+
