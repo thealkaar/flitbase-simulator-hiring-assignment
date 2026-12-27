@@ -16,6 +16,12 @@ Two pages:
 This page gets you running and through your first change. The control API,
 fault injection and socket protocol are in [docs/reference.md](docs/reference.md).
 If you are an AI coding agent, also read [AGENTS.md](AGENTS.md).
+<img width="1917" height="976" alt="image" src="https://github.com/user-attachments/assets/7700fb3a-6ecf-4e3f-b039-f8eccae13875" />
+
+<img width="1892" height="907" alt="image" src="https://github.com/user-attachments/assets/b27ca035-2467-4e9f-b3f2-4fdb785f4abc" />
+
+<img width="1542" height="892" alt="image" src="https://github.com/user-attachments/assets/19e9ceb6-2027-4e69-92c1-8958dee1cdfd" />
+
 
 ---
 
